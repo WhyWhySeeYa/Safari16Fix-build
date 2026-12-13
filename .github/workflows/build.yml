@@ -32,7 +32,13 @@ jobs:
           set -euo pipefail
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS="arm64 arm64e" TARGET="iphone:clang:latest:15.0"
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide ARCHS="arm64 arm64e" TARGET="iphone:clang:latest:15.0"
-          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME= ARCHS="arm64 arm64e" TARGET="iphone:clang:latest:15.0"
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('Makefile')
+          p.write_text('\n'.join(l for l in p.read_text().splitlines() if not l.startswith('THEOS_PACKAGE_SCHEME')))
+          PY
+          make package FINALPACKAGE=1 ARCHS="arm64 arm64e" TARGET="iphone:clang:latest:15.0"
+          git checkout -- Makefile
 
       - name: Verify package contents
         working-directory: src
