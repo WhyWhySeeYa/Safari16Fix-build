@@ -48,6 +48,7 @@ jobs:
           mkdir -p out
           cp packages/*_iphoneos-arm64.deb "out/Safari16Fix-$VERSION-rootless.deb"
           cp packages/*_iphoneos-arm64e.deb "out/Safari16Fix-$VERSION-roothide.deb"
+          cp packages/*_iphoneos-arm.deb "out/Safari16Fix-$VERSION-rootful.deb"
           for deb in out/*.deb; do
             echo "== $deb"
             rm -rf /tmp/inspect && mkdir -p /tmp/inspect
