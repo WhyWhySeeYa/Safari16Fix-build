@@ -35,7 +35,8 @@ jobs:
           python3 - <<'PY'
           import pathlib
           p = pathlib.Path('Makefile')
-          p.write_text('\n'.join(l for l in p.read_text().splitlines() if not l.startswith('THEOS_PACKAGE_SCHEME')))
+          s = p.read_text().replace('THEOS_PACKAGE_SCHEME = rootless', 'THEOS_PACKAGE_SCHEME = rootful')
+          p.write_text(s)
           PY
           make package FINALPACKAGE=1 ARCHS="arm64 arm64e" TARGET="iphone:clang:latest:15.0"
           git checkout -- Makefile
