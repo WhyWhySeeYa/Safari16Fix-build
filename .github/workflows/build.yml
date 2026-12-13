@@ -52,6 +52,7 @@ jobs:
               *) echo "missing arm64e" >&2; exit 1 ;;
             esac
             find /tmp/inspect -type d -name 'Safari16FixPrefs.bundle' -print -quit | grep -q .
+            find /tmp/inspect -type f -path '*Safari16FixPrefs.bundle/Info.plist' -print -quit | grep -q .
             find /tmp/inspect -type f -name 'Safari16Fix.plist' -path '*PreferenceLoader*' -print -quit | grep -q .
           done
 
