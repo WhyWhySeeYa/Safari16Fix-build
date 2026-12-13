@@ -23,6 +23,7 @@ jobs:
           set -euo pipefail
           export THEOS="$HOME/theos"
           git clone --recursive --depth 1 https://github.com/roothide/theos.git "$THEOS"
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos-rootful"
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
           brew install ldid dpkg
 
@@ -35,10 +36,9 @@ jobs:
           python3 - <<'PY'
           import pathlib
           p = pathlib.Path('Makefile')
-          s = p.read_text().replace('THEOS_PACKAGE_SCHEME = rootless', 'THEOS_PACKAGE_SCHEME = rootful')
-          p.write_text(s)
+          p.write_text('\n'.join(l for l in p.read_text().splitlines() if not l.startswith('THEOS_PACKAGE_SCHEME')))
           PY
-          make package FINALPACKAGE=1 ARCHS="arm64 arm64e" TARGET="iphone:clang:latest:15.0"
+          THEOS="$HOME/theos-rootful" make package FINALPACKAGE=1 ARCHS="arm64 arm64e" TARGET="iphone:clang:latest:15.0"
           git checkout -- Makefile
 
       - name: Verify package contents
