@@ -45,7 +45,7 @@ jobs:
             echo "== $deb"
             rm -rf /tmp/inspect && mkdir -p /tmp/inspect
             dpkg-deb -x "$deb" /tmp/inspect
-            dylib="$(find /tmp/inspect -name 'Safari16Fix.dylib' -print -quit)"
+            dylib="$(find /tmp/inspect -type f -name '*.dylib' -print -quit)"
             test -n "$dylib"
             case " $(lipo -archs "$dylib") " in
               *" arm64e "*) ;;
