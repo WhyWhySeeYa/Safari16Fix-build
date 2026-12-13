@@ -1,0 +1,71 @@
+name: Build Safari16Fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout private source
+        uses: actions/checkout@v4
+        with:
+          repository: WhyWhySeeYa/Safari16Fix
+          token: ${{ secrets.BUILD_TOKEN }}
+          path: src
+
+      - name: Install Theos
+        run: |
+          set -euo pipefail
+          export THEOS="$HOME/theos"
+          git clone --recursive --depth 1 https://github.com/roothide/theos.git "$THEOS"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          brew install ldid dpkg
+
+      - name: Build rootless and roothide
+        working-directory: src
+        run: |
+          set -euo pipefail
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS="arm64 arm64e" TARGET="iphone:clang:latest:15.0"
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide ARCHS="arm64 arm64e" TARGET="iphone:clang:latest:15.0"
+
+      - name: Verify package contents
+        working-directory: src
+        run: |
+          set -euo pipefail
+          VERSION=$(awk '/^Version:/{print $2}' control)
+          mkdir -p out
+          cp packages/*_iphoneos-arm64.deb "out/Safari16Fix-$VERSION-rootless.deb"
+          cp packages/*_iphoneos-arm64e.deb "out/Safari16Fix-$VERSION-roothide.deb"
+          for deb in out/*.deb; do
+            echo "== $deb"
+            rm -rf /tmp/inspect && mkdir -p /tmp/inspect
+            dpkg-deb -x "$deb" /tmp/inspect
+            dylib="$(find /tmp/inspect -name 'Safari16Fix.dylib' -print -quit)"
+            test -n "$dylib"
+            case " $(lipo -archs "$dylib") " in
+              *" arm64e "*) ;;
+              *) echo "missing arm64e" >&2; exit 1 ;;
+            esac
+            find /tmp/inspect -type d -name 'Safari16FixPrefs.bundle' -print -quit | grep -q .
+            find /tmp/inspect -type f -name 'Safari16Fix.plist' -path '*PreferenceLoader*' -print -quit | grep -q .
+          done
+
+      - name: Publish to private release
+        working-directory: src
+        env:
+          GH_TOKEN: ${{ secrets.BUILD_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION=$(awk '/^Version:/{print $2}' control)
+          TAG="v$VERSION"
+          if gh release view "$TAG" --repo WhyWhySeeYa/Safari16Fix >/dev/null 2>&1; then
+            gh release upload "$TAG" out/*.deb --repo WhyWhySeeYa/Safari16Fix --clobber
+            gh release edit "$TAG" --repo WhyWhySeeYa/Safari16Fix --title "Safari16Fix $VERSION" --notes "修复 Safari 打开 github.com 白屏、骨架屏卡死、按钮无反应"
+          else
+            gh release create "$TAG" out/*.deb --repo WhyWhySeeYa/Safari16Fix --title "Safari16Fix $VERSION" --notes "修复 Safari 打开 github.com 白屏、骨架屏卡死、按钮无反应"
+          fi
